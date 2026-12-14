@@ -8,17 +8,7 @@ export default function CaffeineTrackerModal({
   onRemoveItem,
   onClearAll
 }) {
-  if (!isOpen) return null;
-
   const totalCaffeine = consumedList.reduce((acc, cur) => acc + (cur.caffeine || 0), 0);
-  const totalCalories = consumedList.reduce((acc, cur) => acc + (cur.calories || 0), 0);
-  const totalSugar = consumedList.reduce((acc, cur) => acc + (cur.sugar || 0), 0);
-  const maxCaffeine = 400;
-
-  // Uncap percentage: exact calculation without capping at 100%
-  const actualPercentage = Math.round((totalCaffeine / maxCaffeine) * 100);
-  const barWidth = Math.min(actualPercentage, 100);
-  const isOverLimit = totalCaffeine > 400;
 
   // Sleep Cut-off Guide based on caffeine half-life (5~6 hours)
   const sleepGuide = useMemo(() => {
@@ -45,6 +35,17 @@ export default function CaffeineTrackerModal({
       desc: '카페인 대사 분해에 7시간 이상 소요될 수 있습니다. 오늘 추가 카페인 섭취는 쉬어가고 미온수를 충분히 섭취해 주세요.'
     };
   }, [totalCaffeine]);
+
+  if (!isOpen) return null;
+
+  const totalCalories = consumedList.reduce((acc, cur) => acc + (cur.calories || 0), 0);
+  const totalSugar = consumedList.reduce((acc, cur) => acc + (cur.sugar || 0), 0);
+  const maxCaffeine = 400;
+
+  // Uncap percentage: exact calculation without capping at 100%
+  const actualPercentage = Math.round((totalCaffeine / maxCaffeine) * 100);
+  const barWidth = Math.min(actualPercentage, 100);
+  const isOverLimit = totalCaffeine > 400;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#231915]/60 backdrop-blur-xs">

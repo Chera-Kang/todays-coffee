@@ -1,0 +1,67 @@
+name: Todays-Coffee E2E CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  e2e-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install frontend dependencies, lint, and build
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements-e2e.txt"
+
+      - name: Install Python E2E dependencies and Chromium
+        run: |
+          pip install -r requirements-e2e.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Run JSON data integrity tests
+        run: python -m pytest tests/data/ -v
+
+      - name: Start preview server and run Playwright E2E tests
+        env:
+          BASE_URL: http://localhost:4173
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sSf http://localhost:4173 >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sSf http://localhost:4173 >/dev/null
+          python -m pytest tests/e2e/ -m "not meta_fail" -v
+
+      - name: Upload Playwright failure traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-traces
+          path: test-results/
+          if-no-files-found: ignore

@@ -3,11 +3,13 @@
 - test_trace_capture_on_assertion_failure: 의도적인 단언 불일치(999mg)를 유도하여, conftest.py의 Retain-on-Failure 정책에 따라 test-results/trace_*.zip 파일이 정상 자동 추출되는지 검증
 """
 
+import pytest
 from playwright.sync_api import Page, expect
 from tests.e2e.pages.base_page import BasePage
 from tests.e2e.pages.drink_detail_modal import DrinkDetailModal
 
 
+@pytest.mark.meta_fail
 def test_trace_capture_on_assertion_failure(clean_page: Page):
     """
     [품질 인프라 메타 테스트]
